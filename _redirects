@@ -1,0 +1,8 @@
+# Static 302s so /checkout and /buy do not boot the worker isolate.
+# Avoids 504s when a cold isolate times out on the 640KB worker (observed
+# on SHC daily proof curls 10:28–10:30 SGT 11-28 and 11-29; 0 on 11-30/12-01
+# when SHC did not run). Destination unchanged.
+/checkout    https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00  302
+/checkout/   https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00  302
+/buy         https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00  302
+/buy/        https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00  302

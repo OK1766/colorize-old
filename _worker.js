@@ -426,6 +426,9 @@ export default {
       return Response.redirect('https://colorizeold.com' + path + url.search, 301);
     }
     const CHECKOUT = "https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00";
+    // Fallback only: /checkout and /buy are excluded from this worker in
+    // _routes.json and 302 via _redirects so a cold isolate is not required.
+    // Keep this branch if a request still reaches the worker.
     if ((request.method === 'GET' || request.method === 'HEAD') && (path === '/checkout' || path === '/checkout/' || path === '/buy' || path === '/buy/')) {
       if (url.searchParams.get('dry') === '1') return czJson({ ok: true, dry: true, site: "colorizeold", marker: "dry-ok", would_redirect: "stripe_checkout" }, 200);
       return Response.redirect(CHECKOUT, 302);
