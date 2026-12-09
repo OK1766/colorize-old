@@ -259,7 +259,7 @@ async function czPack(token, env) {
 /* ===== Colorize Old: era x occasion guides + llms (generated; deterministic; no LLM) ===== */
 const SEO_LAUNCH = "2026-11-22";
 const SEO_PERDAY = 6;
-const SEO_BUILD = "03bc1ffed6";
+const SEO_BUILD = "seo-index-flags-a648";
 const SEO_ORIGIN = "https://colorizeold.com";
 const SEO_ERAS = [
   { id: "1900s", label: "1900s", years: "1900–1909", fact: "Photos from this decade are often studio portraits on cabinet cards or real-photo postcards. Exposure times were longer, so people usually held still, and many prints have faded or silvered over a century.", scan: "Cabinet cards and postcards are stiff and often small. Scan at the highest resolution you can and keep the card edges so you can tell the print from the background." },
@@ -287,14 +287,31 @@ const SEO_OCC = [
 ];
 const SEO_ERA_BY = Object.fromEntries(SEO_ERAS.map((e) => [e.id, e]));
 const SEO_OCC_BY = Object.fromEntries(SEO_OCC.map((o) => [o.id, o]));
+/** Combo scene pages: indexInSitemap only when uniqueSection is non-empty visible HTML (e.g. before/after). Re-enable per path when content is added. */
+const SEO_COMBO_INDEX = {
+  // "1940s/military": { indexInSitemap: true, uniqueSection: "<h2>Example: 1940s serviceman portrait</h2><p>...</p>" },
+};
 const seoEsc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function seoBuildPages() {
   const pages = [];
-  for (const e of SEO_ERAS) pages.push({ type: "era", path: "/colorize/" + e.id, era: e.id });
-  for (const o of SEO_OCC) pages.push({ type: "occ", path: "/colorize/" + o.id, occ: o.id });
-  for (let i = 0; i < SEO_ERAS.length; i++) for (let j = 0; j < SEO_OCC.length; j++) { const e = SEO_ERAS[i], o = SEO_OCC[(j + i) % SEO_OCC.length]; pages.push({ type: "combo", path: "/colorize/" + e.id + "/" + o.id, era: e.id, occ: o.id }); }
+  for (const e of SEO_ERAS) pages.push({ type: "era", path: "/colorize/" + e.id, era: e.id, indexInSitemap: true });
+  for (const o of SEO_OCC) pages.push({ type: "occ", path: "/colorize/" + o.id, occ: o.id, indexInSitemap: true });
+  for (let i = 0; i < SEO_ERAS.length; i++) for (let j = 0; j < SEO_OCC.length; j++) {
+    const e = SEO_ERAS[i], o = SEO_OCC[(j + i) % SEO_OCC.length];
+    const key = e.id + "/" + o.id;
+    const meta = SEO_COMBO_INDEX[key] || {};
+    const uniqueSection = meta.uniqueSection ? String(meta.uniqueSection) : "";
+    const indexInSitemap = !!(meta.indexInSitemap && uniqueSection.trim());
+    pages.push({ type: "combo", path: "/colorize/" + e.id + "/" + o.id, era: e.id, occ: o.id, indexInSitemap, uniqueSection });
+  }
   return pages;
 }
+function seoIndexable(p) {
+  if (!p || !p.indexInSitemap) return false;
+  if (p.type === "combo" && !String(p.uniqueSection || "").trim()) return false;
+  return true;
+}
+function seoRobots(p) { return seoIndexable(p) ? "index,follow" : "noindex,follow"; }
 const SEO_PAGES = seoBuildPages();
 const SEO_IDX = Object.fromEntries(SEO_PAGES.map((p, i) => [p.path, i]));
 function seoDay() { return Math.floor((Date.now() - Date.parse(SEO_LAUNCH + "T00:00:00+08:00")) / 86400000); }
@@ -308,10 +325,11 @@ a{color:var(--accent)} h1{line-height:1.25} h2{margin-top:2rem}
 .cta{display:inline-block;margin:1rem 0;padding:.85rem 1.4rem;background:var(--accent);color:#1a120c;font-weight:650;border-radius:999px;text-decoration:none}
 .muted{color:var(--muted)} .card{background:var(--card);border:1px solid #2a2f3a;border-radius:14px;padding:1.25rem;margin:1.25rem 0}
 footer{margin-top:3rem;color:var(--muted);font-size:.85rem;border-top:1px solid #2a2f3a;padding-top:1rem}</style>`;
-function seoDoc(title, desc, path, body, crumbs) {
+function seoDoc(title, desc, path, body, crumbs, robots) {
+  const r = robots || "index,follow";
   const u = SEO_ORIGIN + path;
   const ld = { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c[0], item: SEO_ORIGIN + c[1] })) };
-  return `<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>\n<title>${seoEsc(title)}</title>\n<meta name="description" content="${seoEsc(desc)}"/>\n<link rel="canonical" href="${u}"/>\n<meta name="robots" content="index,follow"/>\n<meta property="og:site_name" content="Colorize Old"/><meta property="og:title" content="${seoEsc(title)}"/><meta property="og:description" content="${seoEsc(desc)}"/><meta property="og:url" content="${u}"/><meta property="og:image" content="${SEO_ORIGIN}/og.jpg"/>\n${SEO_STYLE}<script type="application/ld+json">${JSON.stringify(ld)}</script></head>\n<body><main>\n<p class="muted"><a href="/">← Colorize Old</a></p>\n${body}\n<footer>Colorize Old · one-time credits, no subscription · questions: <a href="mailto:hello@colorizeold.com">hello@colorizeold.com</a></footer>\n</main></body></html>`;
+  return `<!DOCTYPE html>\n<html lang="en"><head>\n<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>\n<title>${seoEsc(title)}</title>\n<meta name="description" content="${seoEsc(desc)}"/>\n<link rel="canonical" href="${u}"/>\n<meta name="robots" content="${r}"/>\n<meta property="og:site_name" content="Colorize Old"/><meta property="og:title" content="${seoEsc(title)}"/><meta property="og:description" content="${seoEsc(desc)}"/><meta property="og:url" content="${u}"/><meta property="og:image" content="${SEO_ORIGIN}/og.jpg"/>\n${SEO_STYLE}<script type="application/ld+json">${JSON.stringify(ld)}</script></head>\n<body><main>\n<p class="muted"><a href="/">← Colorize Old</a></p>\n${body}\n<footer>Colorize Old · one-time credits, no subscription · questions: <a href="mailto:hello@colorizeold.com">hello@colorizeold.com</a></footer>\n</main></body></html>`;
 }
 const seoUtm = (slug) => `/?utm_source=seo&utm_campaign=${encodeURIComponent(slug)}#upload`;
 function seoCta(slug) { return `<div class="card"><p><strong>Try it on your own photo.</strong> Upload one black-and-white photo on the home page for a free colour preview in the same session: no card, no account.</p><a class="cta" href="${seoUtm(slug)}">Free preview</a><p class="muted">If you want more after that: $12 buys 50 credits, one-time, no subscription (about $0.24 per photo), used on a private credits page right after payment. <a href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00">Buy 50 credits</a>.</p></div>`; }
@@ -327,18 +345,19 @@ function renderEra(p) {
   const e = SEO_ERA_BY[p.era];
   const occ = SEO_OCC.filter((o) => seoLive("/colorize/" + e.id + "/" + o.id)).map((o) => `<li><a href="/colorize/${e.id}/${o.id}">${seoEsc(e.label)} ${seoEsc(o.noun)}</a></li>`).join("");
   const body = `<h1>Colorize ${e.label} black-and-white photos (${e.years})</h1><p>${seoEsc(e.fact)}</p><h2>Preparing a ${e.label} photo</h2><p>${seoEsc(e.scan)}</p>${SEO_HONEST}${occ ? `<h2>By occasion</h2><ul>${occ}</ul>` : ""}${seoCta(e.id)}${seoMore(e.id, null)}`;
-  return seoDoc(`Colorize ${e.label} Black & White Photos: What to Expect · Colorize Old`, `How to colorize ${e.label} (${e.years}) black-and-white photos: what the prints are like, how to scan them, and what AI colour can and cannot know. Free preview.`, p.path, body, [["Colorize Old", "/"], [e.label, p.path]]);
+  return seoDoc(`Colorize ${e.label} Black & White Photos: What to Expect · Colorize Old`, `How to colorize ${e.label} (${e.years}) black-and-white photos: what the prints are like, how to scan them, and what AI colour can and cannot know. Free preview.`, p.path, body, [["Colorize Old", "/"], [e.label, p.path]], seoRobots(p));
 }
 function renderOcc(p) {
   const o = SEO_OCC_BY[p.occ];
   const eras = SEO_ERAS.filter((e) => seoLive("/colorize/" + e.id + "/" + o.id)).map((e) => `<li><a href="/colorize/${e.id}/${o.id}">${seoEsc(e.label)} ${seoEsc(o.noun)}</a></li>`).join("");
   const body = `<h1>Colorize old ${o.noun}</h1><p>${seoEsc(o.what)}</p><h2>What to check in the result</h2><p>${seoEsc(o.check)}</p>${SEO_HONEST}${eras ? `<h2>By decade</h2><ul>${eras}</ul>` : ""}${seoCta(o.id)}${seoMore(null, o.id)}`;
-  return seoDoc(`Colorize Old ${o.noun[0].toUpperCase() + o.noun.slice(1)}: What AI Colour Gets Right · Colorize Old`, `Colorizing old ${o.noun}: what the AI guesses well, what to double-check, and how to try a free preview before buying credits.`, p.path, body, [["Colorize Old", "/"], [o.noun, p.path]]);
+  return seoDoc(`Colorize Old ${o.noun[0].toUpperCase() + o.noun.slice(1)}: What AI Colour Gets Right · Colorize Old`, `Colorizing old ${o.noun}: what the AI guesses well, what to double-check, and how to try a free preview before buying credits.`, p.path, body, [["Colorize Old", "/"], [o.noun, p.path]], seoRobots(p));
 }
 function renderCombo(p) {
   const e = SEO_ERA_BY[p.era], o = SEO_OCC_BY[p.occ];
-  const body = `<h1>Colorize ${e.label} ${o.noun}</h1><p>${seoEsc(e.fact)}</p><p>${seoEsc(o.what)}</p><h2>Preparing the scan</h2><p>${seoEsc(e.scan)}</p><h2>What to check in the result</h2><p>${seoEsc(o.check)}</p>${SEO_HONEST}${seoCta(e.id + "-" + o.id)}${seoMore(e.id, o.id)}`;
-  return seoDoc(`Colorize ${e.label} ${o.noun[0].toUpperCase() + o.noun.slice(1)} (${e.years}) · Colorize Old`, `Colorizing ${e.label} ${o.noun}: what prints from ${e.years} are like, what to check in the colour, and a free same-session preview.`, p.path, body, [["Colorize Old", "/"], [e.label, "/colorize/" + e.id], [o.noun, p.path]]);
+  const unique = p.uniqueSection ? String(p.uniqueSection) : "";
+  const body = `<h1>Colorize ${e.label} ${o.noun}</h1><p>${seoEsc(e.fact)}</p><p>${seoEsc(o.what)}</p><h2>Preparing the scan</h2><p>${seoEsc(e.scan)}</p><h2>What to check in the result</h2><p>${seoEsc(o.check)}</p>${unique}${SEO_HONEST}${seoCta(e.id + "-" + o.id)}${seoMore(e.id, o.id)}`;
+  return seoDoc(`Colorize ${e.label} ${o.noun[0].toUpperCase() + o.noun.slice(1)} (${e.years}) · Colorize Old`, `Colorizing ${e.label} ${o.noun}: what prints from ${e.years} are like, what to check in the colour, and a free same-session preview.`, p.path, body, [["Colorize Old", "/"], [e.label, "/colorize/" + e.id], [o.noun, p.path]], seoRobots(p));
 }
 const seoRender = (p) => (p.type === "era" ? renderEra(p) : p.type === "occ" ? renderOcc(p) : renderCombo(p));
 function seoLlms() { return `# Colorize Old\n\n> Colorize Old adds estimated colour to black-and-white photos. One free upload preview is available on the home page with no card and no account. A one-time pack costs $12 for 50 credits (about $0.24 per photo); each credit colorizes one photo, used from a private credits page shown right after payment. There is no subscription. The colours are an AI estimate, not recovered original colours.\n\n## Pages\n- [Home: free upload preview and pricing](${SEO_ORIGIN}/)\n- [How to colorize old family photos](${SEO_ORIGIN}/how-to-colorize-old-family-photos)\n- [Colorize a black and white photo](${SEO_ORIGIN}/colorize-black-and-white-photo)\n- [Restore old family photos](${SEO_ORIGIN}/restore-old-family-photo)\n- [Guides by decade and occasion](${SEO_ORIGIN}/colorize/1940s): pages at /colorize/{decade}, /colorize/{occasion} and /colorize/{decade}/{occasion}\n- [Colorize Old vs MyHeritage and Palette.fm](${SEO_ORIGIN}/colorize-old-vs-myheritage)\n- [Terms](${SEO_ORIGIN}/terms)\n- [Refund policy](${SEO_ORIGIN}/refund)\n- [Support](${SEO_ORIGIN}/support)\n\n## Facts\n- Model: Zhang et al. ECCV 2016 colorization, self-hosted by the site.\n- Price: $12 for 50 credits, one-time, paid by Stripe Checkout (${SEO_ORIGIN}/checkout). No account needed.\n- Backup: email one photo to fulfill@colorizeold.com with subject "Colorize order"; answered by hand, usually same day (Asia/Singapore business hours).\n- Contact: hello@colorizeold.com\n\n## Optional\n- [Full text for LLMs](${SEO_ORIGIN}/llms-full.txt)\n- [Sitemap](${SEO_ORIGIN}/sitemap.xml)\n`; }
@@ -443,12 +462,18 @@ function seoRoute(request, url, path, SITEMAP) {
   if (path === "/llms-full.txt") return text(seoLlmsFull());
   if (path === "/sitemap.xml") {
     const n = seoReleased();
-    const entries = SEO_PAGES.slice(0, n).map((p, i) => `  <url><loc>${SEO_ORIGIN}${p.path}</loc><lastmod>${seoLastmod(i)}</lastmod></url>`).join("\n");
+    const released = SEO_PAGES.slice(0, n);
+    const entries = released.filter(seoIndexable).map((p) => `  <url><loc>${SEO_ORIGIN}${p.path}</loc><lastmod>${seoLastmod(SEO_IDX[p.path])}</lastmod></url>`).join("\n");
     return new Response(SITEMAP.replace("</urlset>", entries + "\n  <url><loc>" + SEO_ORIGIN + "/colorize-old-vs-myheritage</loc><lastmod>2026-11-23</lastmod></url>\n  <url><loc>" + SEO_ORIGIN + "/terms</loc><lastmod>2026-12-03</lastmod></url>\n  <url><loc>" + SEO_ORIGIN + "/refund</loc><lastmod>2026-12-03</lastmod></url>\n  <url><loc>" + SEO_ORIGIN + "/support</loc><lastmod>2026-12-03</lastmod></url>\n</urlset>"), { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } });
   }
   if (path === "/colorize-old-vs-myheritage" || path === "/colorize-old-vs-myheritage/") return new Response(seoAcqVsMyheritage(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
   { const lg = seoLegal(path); if (lg) return new Response(lg, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } }); }
-  if (seoLive(path)) return new Response(seoRender(SEO_PAGES[SEO_IDX[path]]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
+  if (seoLive(path)) {
+    const page = SEO_PAGES[SEO_IDX[path]];
+    const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" };
+    if (!seoIndexable(page)) headers["x-robots-tag"] = "noindex, follow";
+    return new Response(seoRender(page), { headers });
+  }
   return null;
 }
 /* ===== end module ===== */
