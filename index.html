@@ -152,6 +152,7 @@ ul{color:var(--muted)}
 <p class="badge" style="display:inline-block;margin:0 0 .5rem;padding:.2rem .55rem;border-radius:999px;background:#1e3d2a;color:#9ddeb8;font-size:.8rem;font-weight:600">Free first · no card · on this page</p>
 <p class="price" style="font-size:1.35rem;margin:.2rem 0 .4rem">Upload a B&amp;W photo — get color in this session</p>
 <p style="margin:0 0 .75rem;color:var(--muted)">Same colorization model as the samples below. Preview stays in your browser session — no email wait for the free taste.</p>
+<p class="upload-policy" style="margin:0 0 .75rem;color:var(--muted);font-size:.9rem">No sexual, nudity-containing or explicit images, and nothing involving minors, may be uploaded. We block such images automatically and may suspend access.</p>
 <span id="upload"></span>
 <div class="upload-drop" id="upload-drop" role="button" tabindex="0" aria-label="Upload black and white photo">
 <strong>Drop a black-and-white photo here</strong>
@@ -255,6 +256,7 @@ ul{color:var(--muted)}
 <div class="sticky-cta" id="sticky"><div class="inner"><a class="cta" href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener">Colorize 50 photos — $12 once</a><p class="sticky-note">Pay securely with Stripe · one-time · no account · 50 photos</p></div></div>
 <script>(function(){var h=document.getElementById('checkout-help');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;var href=a.getAttribute('href')||'';if(href.indexOf('buy.stripe.com')===-1&&href.indexOf('/checkout')!==0&&href.indexOf('/buy')!==0)return;if(h){h.hidden=false;h.setAttribute('role','status');}},true);}());</script>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.0/dist/ort.min.js" defer></script>
+<script src="/js/nsfw-safety.js" defer></script>
 <script src="/js/colorize-upload.js" defer></script>
 <script>
 (function(){
