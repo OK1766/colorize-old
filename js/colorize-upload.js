@@ -1,15 +1,14 @@
-/* t2067u — upload B&W → same-session color preview
- * Production (colorizeold.com / *.pages.dev): prefer browser ORT (same-origin /models or CDN).
- * Localhost/demo: try /api/colorize first, then ORT.
- */
+/* t2067u — upload B&W → same-session color preview (browser ORT only) */
 (function () {
   var MAX_BYTES = 10 * 1024 * 1024;
   var CHECKOUT = 'https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00';
-  // CapEx $0 model host: same-origin worker proxy to a public Hugging Face ONNX (valid TLS + CORS),
-  // with the same file the site used before, then a same-file CDN fallback.
   var MODEL_URL = '/models/colorization_deploy_v2.onnx';
   var MODEL_CDN_FALLBACK = 'https://huggingface.co/opencv/opencv_contribution/resolve/main/submissions/colorization/colorization_deploy_v2_2026april.onnx';
   var MODEL_LOAD_MSG = 'Could not load the colorize engine. Check your connection and try again, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
+  var BLOCK_MSG = 'This image can\'t be processed.';
+  var BAN_MSG = 'Uploads are temporarily disabled on this device after repeated blocked images. Try again in 24 hours.';
+  var LS_BLOCKS = 'cz_nsfw_blocks';
+  var LS_BAN_UNTIL = 'cz_nsfw_ban_until';
   var drop = document.getElementById('upload-drop');
   var input = document.getElementById('upload-input');
   var statusEl = document.getElementById('upload-status');
@@ -19,10 +18,6 @@
   var dl = document.getElementById('upload-download');
   var pay = document.getElementById('upload-pay');
   if (!drop || !input) return;
-
-  var host = (location.hostname || '').toLowerCase();
-  var isProd = host === 'colorizeold.com' || host.endsWith('.colorizeold.com') || host.endsWith('.pages.dev');
-  var isLocal = host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '';
 
   var ortSessionPromise = null;
 
@@ -34,15 +29,50 @@
     if (dl) { dl.href = afterUrl; dl.download = 'colorizeold-preview.jpg'; }
     if (pay) pay.href = CHECKOUT;
   }
+  function hidePreview() {
+    if (preview) preview.hidden = true;
+    if (beforeImg) beforeImg.removeAttribute('src');
+    if (afterImg) afterImg.removeAttribute('src');
+    if (dl) dl.removeAttribute('href');
+  }
 
-  async function colorizeViaApi(file) {
-    setStatus('Colorizing…');
-    var fd = new FormData();
-    fd.append('file', file, file.name || 'photo.jpg');
-    var res = await fetch('/api/colorize', { method: 'POST', body: fd });
-    if (!res.ok) throw new Error('API ' + res.status + ' ' + (await res.text().catch(function () { return ''; })));
-    var blob = await res.blob();
-    return URL.createObjectURL(blob);
+  function uploadBanned() {
+    var until = parseInt(localStorage.getItem(LS_BAN_UNTIL) || '0', 10);
+    if (until > Date.now()) return true;
+    if (until) localStorage.removeItem(LS_BAN_UNTIL);
+    return false;
+  }
+  function applyUploaderDisabled(disabled) {
+    drop.classList.toggle('disabled', !!disabled);
+    drop.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    input.disabled = !!disabled;
+    if (disabled) drop.style.pointerEvents = 'none';
+    else drop.style.pointerEvents = '';
+  }
+  function recordLocalBlock() {
+    var now = Date.now();
+    var day = 24 * 60 * 60 * 1000;
+    var arr = [];
+    try { arr = JSON.parse(localStorage.getItem(LS_BLOCKS) || '[]'); } catch (e) {}
+    arr = arr.filter(function (t) { return now - t < day; });
+    arr.push(now);
+    localStorage.setItem(LS_BLOCKS, JSON.stringify(arr));
+    if (arr.length >= 3) localStorage.setItem(LS_BAN_UNTIL, String(now + day));
+  }
+  async function postStrike() {
+    var body = { ts: Date.now() };
+    if (window.COLORIZE_CREDIT_TOKEN) body.token = window.COLORIZE_CREDIT_TOKEN;
+    try {
+      await fetch('/api/strike', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    } catch (e) {}
+  }
+  async function handleSafetyBlock(gate, result) {
+    if (window.ColorizeNsfw && window.ColorizeNsfw.logEvent) window.ColorizeNsfw.logEvent(Object.assign({ gate: gate }, result));
+    recordLocalBlock();
+    await postStrike();
+    if (uploadBanned()) applyUploaderDisabled(true);
+    hidePreview();
+    setStatus(uploadBanned() ? BAN_MSG : BLOCK_MSG);
   }
 
   function modelLoadError(cause) {
@@ -88,9 +118,7 @@
     }
   }
 
-  async function colorizeViaOrt(file) {
-    var session = await getOrtSession();
-    setStatus('Colorizing in your browser…');
+  async function fileToCanvas(file) {
     var bmp = await createImageBitmap(file);
     var maxSide = 1600;
     var w = bmp.width, h = bmp.height;
@@ -100,8 +128,25 @@
     }
     var canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
+    canvas.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    return canvas;
+  }
+
+  async function safetyCheck(canvas, gate) {
+    if (!window.ColorizeNsfw || !window.ColorizeNsfw.checkImage) {
+      return { ok: false, blocked: true, reason_class: 'classifier_error', score_bucket: 'error', gate: gate };
+    }
+    setStatus(gate === 'input' ? 'Checking image…' : 'Checking result…');
+    return window.ColorizeNsfw.checkImage(canvas, gate);
+  }
+
+  async function colorizeViaOrt(file) {
+    var session = await getOrtSession();
+    setStatus('Colorizing in your browser…');
+    var canvas = await fileToCanvas(file);
+    var w = canvas.width, h = canvas.height;
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(bmp, 0, 0, w, h);
     var rgba = ctx.getImageData(0, 0, w, h).data;
     var L = new Float32Array(w * h);
     for (var i = 0, p = 0; i < rgba.length; i += 4, p++) {
@@ -178,12 +223,18 @@
       }
     }
     octx.putImageData(img, 0, 0);
-    return await new Promise(function (resolve) {
+    var afterUrl = await new Promise(function (resolve) {
       outCanvas.toBlob(function (b) { resolve(URL.createObjectURL(b)); }, 'image/jpeg', 0.92);
     });
+    return { afterUrl: afterUrl, outCanvas: outCanvas };
   }
 
   async function handleFile(file) {
+    if (uploadBanned()) {
+      applyUploaderDisabled(true);
+      setStatus(BAN_MSG);
+      return;
+    }
     if (!file || !file.type.match(/^image\/(jpeg|png|webp)/)) {
       setStatus('Please choose a JPEG/PNG (max ~10 MB).');
       return;
@@ -209,47 +260,65 @@
       cj._status = cr.status;
       return cj;
     }
-    if (window.COLORIZE_CREDIT_TOKEN) {
-      try {
+
+    drop.classList.add('busy');
+  var timer = null;
+    var beforeUrl = null;
+    try {
+      var inputCanvas = await fileToCanvas(file);
+      var inputCheck = await safetyCheck(inputCanvas, 'input');
+      if (inputCheck.blocked) {
+        await handleSafetyBlock('input', inputCheck);
+        return;
+      }
+      if (window.COLORIZE_CREDIT_TOKEN) {
         jobId = newJobId();
         var hj = await creditAction('hold', jobId);
-        if (!hj.ok) { setStatus(hj.left === 0 ? 'No credits left on this pack.' : 'Could not use a credit: ' + (hj.error || hj._status)); return; }
+        if (!hj.ok) {
+          if (hj._status === 429) setStatus(BAN_MSG);
+          else setStatus(hj.left === 0 ? 'No credits left on this pack.' : 'Could not use a credit: ' + (hj.error || hj._status));
+          return;
+        }
         held = true;
-      } catch (ce) { setStatus('Could not reach the credits service. Try again.'); return; }
-    }
-    var beforeUrl = URL.createObjectURL(file);
-    drop.classList.add('busy');
-    var timer = null;
-    try {
-      var work = (isProd || !isLocal) ? colorizeViaOrt(file) : colorizeViaApi(file).catch(function (apiErr) {
-        setStatus('Switching to in-browser colorizing…');
-        return colorizeViaOrt(file);
-      });
-      var afterUrl;
+      }
+      beforeUrl = URL.createObjectURL(file);
+      var work = colorizeViaOrt(file);
+      var colorized;
       if (held) {
-        afterUrl = await Promise.race([
+        colorized = await Promise.race([
           work,
           new Promise(function (_, reject) {
             timer = setTimeout(function () { timedOut = true; reject(new Error('timeout')); }, timeoutMs);
           })
         ]);
       } else {
-        afterUrl = await work;
+        colorized = await work;
       }
       if (timer) clearTimeout(timer);
+      var outputCheck = await safetyCheck(colorized.outCanvas, 'output');
+      if (outputCheck.blocked) {
+        if (held) {
+          try { await creditAction('release', jobId); } catch (re) {}
+        }
+        await handleSafetyBlock('output', outputCheck);
+        if (beforeUrl) URL.revokeObjectURL(beforeUrl);
+        if (colorized.afterUrl) URL.revokeObjectURL(colorized.afterUrl);
+        return;
+      }
       if (held) {
         var cj = null;
         for (var ri = 0; ri < 3; ri++) {
           try { cj = await creditAction('commit', jobId); if (cj && cj.ok) break; } catch (ce) { cj = null; }
         }
       }
-      showPreview(beforeUrl, afterUrl);
+      showPreview(beforeUrl, colorized.afterUrl);
       setStatus(window.COLORIZE_CREDIT_TOKEN ? 'Done — 1 credit used. Download your color JPEG below.' : 'Done — your free preview is below.');
     } catch (e) {
       if (timer) clearTimeout(timer);
       if (held) {
         try { await creditAction('release', jobId); } catch (re) {}
       }
+      if (beforeUrl) URL.revokeObjectURL(beforeUrl);
       console.error(e);
       if (timedOut) setStatus('Colorize timed out. Your credit was returned. Try again or use the email backup below.');
       else if (e && e.code === 'MODEL_LOAD') setStatus(MODEL_LOAD_MSG + (held ? ' Your credit was returned.' : ''));
@@ -260,18 +329,30 @@
     }
   }
 
-  drop.addEventListener('click', function () { input.click(); });
+  if (uploadBanned()) {
+    applyUploaderDisabled(true);
+    setStatus(BAN_MSG);
+  }
+
+  drop.addEventListener('click', function () { if (!input.disabled) input.click(); });
   drop.addEventListener('keydown', function (e) {
+    if (input.disabled) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); }
   });
-  drop.addEventListener('dragover', function (e) { e.preventDefault(); drop.classList.add('drag'); });
+  drop.addEventListener('dragover', function (e) { if (input.disabled) return; e.preventDefault(); drop.classList.add('drag'); });
   drop.addEventListener('dragleave', function () { drop.classList.remove('drag'); });
   drop.addEventListener('drop', function (e) {
     e.preventDefault(); drop.classList.remove('drag');
+    if (input.disabled) return;
     var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     if (f) handleFile(f);
   });
   input.addEventListener('change', function () {
     if (input.files && input.files[0]) handleFile(input.files[0]);
+  });
+  document.addEventListener('paste', function (e) {
+    if (input.disabled || !e.clipboardData || !e.clipboardData.files || !e.clipboardData.files.length) return;
+    var f = e.clipboardData.files[0];
+    if (f && f.type.match(/^image\//)) handleFile(f);
   });
 })();
