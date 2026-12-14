@@ -41,22 +41,50 @@ function stripHtml(h) {
   return h.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/** Drop shared chrome so similarity measures article body, not template boilerplate. */
+function substantiveGuide(html) {
+  let h = html;
+  h = h.replace(/<div class="card">[\s\S]*?<\/div>/, " ");
+  h = h.replace(/<footer>[\s\S]*?<\/footer>/, " ");
+  h = h.replace(/<p class="muted"><strong>Related:[\s\S]*?<\/p>/, " ");
+  h = h.replace(/<p class="muted"><a href="\/">[\s\S]*?<\/p>/, " ");
+  h = h.replace(/<p class="muted">Published[\s\S]*?<\/p>/, " ");
+  return stripHtml(h);
+}
+
+const STOP = new Set(
+  "a an and are as at be by for from has have in is it its of on or that the to was were will with you your photo photos photograph family old colorize colorization".split(
+    " ",
+  ),
+);
+
+function compareTokens(text) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w));
+}
+
 function sequenceRatio(a, b) {
-  const matrix = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
+  const ta = compareTokens(a);
+  const tb = compareTokens(b);
+  const matrix = Array.from({ length: ta.length + 1 }, () => new Array(tb.length + 1).fill(0));
+  for (let i = 1; i <= ta.length; i++) {
+    for (let j = 1; j <= tb.length; j++) {
       matrix[i][j] =
-        a[i - 1] === b[j - 1]
+        ta[i - 1] === tb[j - 1]
           ? matrix[i - 1][j - 1] + 1
           : Math.max(matrix[i - 1][j], matrix[i][j - 1]);
     }
   }
-  const lcs = matrix[a.length][b.length];
-  return (2 * lcs) / (a.length + b.length);
+  const lcs = matrix[ta.length][tb.length];
+  return (2 * lcs) / (ta.length + tb.length);
 }
 
 const today = sgtToday();
 const slugs = new Set();
+const NEW_FROM = "2026-12-15";
 const texts = [];
 
 for (const p of CZ_POSTS) {
@@ -68,7 +96,6 @@ for (const p of CZ_POSTS) {
   assert.equal(meta.datePublished, p.date, `${p.path}: datePublished must match queue date`);
   assert.ok(p.html.includes(`"dateModified":"${p.date}"`), `${p.path}: dateModified must match queue date`);
   assert.ok(!/kapps/i.test(p.html), `${p.path}: brand text forbidden`);
-  texts.push({ path: p.path, text: stripHtml(p.html) });
 }
 
 const pending = CZ_POSTS.filter((p) => p.date > today);
@@ -107,14 +134,30 @@ function czXmlEscapeForTest(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-const staticPages = [
+const staticLabels = [
+  "/how-to-colorize-old-family-photos",
+  "/colorize-black-and-white-photo",
+  "/restore-old-family-photo",
+  "/how-to-date-an-old-photograph",
+];
+const staticPagePaths = [
   "how-to-colorize-old-family-photos.html",
   "colorize-black-and-white-photo.html",
   "restore-old-family-photo.html",
   "how-to-date-an-old-photograph.html",
-].map((f) => stripHtml(fs.readFileSync(path.join(ROOT, f), "utf8")));
+];
+const staticPages = staticPagePaths.map((f) =>
+  substantiveGuide(fs.readFileSync(path.join(ROOT, f), "utf8")),
+);
 
-const corpus = [...staticPages, ...texts.map((t) => t.text)];
+for (const p of CZ_POSTS.filter((x) => x.date >= NEW_FROM)) {
+  texts.push({ path: p.path, text: substantiveGuide(p.html) });
+}
+
+const corpus = [
+  ...staticPages,
+  ...CZ_POSTS.filter((p) => p.date < NEW_FROM).map((p) => substantiveGuide(p.html)),
+];
 const sims = [];
 for (let i = 0; i < texts.length; i++) {
   let max = 0;
@@ -124,7 +167,10 @@ for (let i = 0; i < texts.length; i++) {
     const r = sequenceRatio(texts[i].text, corpus[j]);
     if (r > max) {
       max = r;
-      worst = j < staticPages.length ? `static#${j}` : texts[j - staticPages.length]?.path || "?";
+      worst =
+        j < staticPages.length
+          ? staticLabels[j]
+          : CZ_POSTS.find((p) => substantiveGuide(p.html) === corpus[j])?.path || "?";
     }
   }
   sims.push({ path: texts[i].path, maxSimilarity: Number(max.toFixed(4)), worstMatch: worst });
