@@ -1,0 +1,10 @@
+{
+  "name": "colorize-old",
+  "private": true,
+  "type": "module",
+  "description": "CI-only devDependencies for the GitHub build gate (site deploys via Cloudflare Pages direct upload).",
+  "devDependencies": {
+    "parse5": "^7.2.1",
+    "wrangler": "^4.173.1"
+  }
+}
