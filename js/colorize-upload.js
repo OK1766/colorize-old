@@ -5,6 +5,7 @@
   var MODEL_URL = '/models/colorization_deploy_v2.onnx';
   var MODEL_CDN_FALLBACK = 'https://huggingface.co/opencv/opencv_contribution/resolve/main/submissions/colorization/colorization_deploy_v2_2026april.onnx';
   var MODEL_LOAD_MSG = 'Could not load the colorize engine. Check your connection and try again, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
+  var CLASSIFIER_FAIL_MSG = 'Could not load the safety checker. Try again in a moment, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
   var BLOCK_MSG = 'This image can\'t be processed.';
   var BAN_MSG = 'Uploads are temporarily disabled on this device after repeated blocked images. Try again in 24 hours.';
   var LS_BLOCKS = 'cz_nsfw_blocks';
@@ -65,6 +66,14 @@
     try {
       await fetch('/api/strike', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
     } catch (e) {}
+  }
+  function classifierFailed(result) {
+    return !result || !result.ok || result.reason_class === 'classifier_error';
+  }
+  async function handleClassifierFailure(gate, result) {
+    if (window.ColorizeNsfw && window.ColorizeNsfw.logEvent) window.ColorizeNsfw.logEvent(Object.assign({ gate: gate }, result));
+    hidePreview();
+    setStatus(CLASSIFIER_FAIL_MSG);
   }
   async function handleSafetyBlock(gate, result) {
     if (window.ColorizeNsfw && window.ColorizeNsfw.logEvent) window.ColorizeNsfw.logEvent(Object.assign({ gate: gate }, result));
@@ -268,7 +277,8 @@
       var inputCanvas = await fileToCanvas(file);
       var inputCheck = await safetyCheck(inputCanvas, 'input');
       if (inputCheck.blocked) {
-        await handleSafetyBlock('input', inputCheck);
+        if (classifierFailed(inputCheck)) await handleClassifierFailure('input', inputCheck);
+        else await handleSafetyBlock('input', inputCheck);
         return;
       }
       if (window.COLORIZE_CREDIT_TOKEN) {
@@ -300,15 +310,25 @@
         if (held) {
           try { await creditAction('release', jobId); } catch (re) {}
         }
-        await handleSafetyBlock('output', outputCheck);
+        if (classifierFailed(outputCheck)) await handleClassifierFailure('output', outputCheck);
+        else await handleSafetyBlock('output', outputCheck);
         if (beforeUrl) URL.revokeObjectURL(beforeUrl);
         if (colorized.afterUrl) URL.revokeObjectURL(colorized.afterUrl);
         return;
       }
+      var committed = false;
       if (held) {
         var cj = null;
         for (var ri = 0; ri < 3; ri++) {
-          try { cj = await creditAction('commit', jobId); if (cj && cj.ok) break; } catch (ce) { cj = null; }
+          try { cj = await creditAction('commit', jobId); if (cj && cj.ok) { committed = true; break; } } catch (ce) { cj = null; }
+        }
+        if (!committed) {
+          try { await creditAction('release', jobId); } catch (re) {}
+          if (beforeUrl) URL.revokeObjectURL(beforeUrl);
+          if (colorized.afterUrl) URL.revokeObjectURL(colorized.afterUrl);
+          hidePreview();
+          setStatus('Colorize finished but we could not confirm your credit. Your credit was returned. Try again or use the email backup below.');
+          return;
         }
       }
       showPreview(beforeUrl, colorized.afterUrl);

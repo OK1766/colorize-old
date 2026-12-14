@@ -2,7 +2,30 @@
 (function (global) {
   var THRESH = 0.6;
   var MODEL_BASE = '/models/nsfw-mobilenet/';
+  var LOAD_TIMEOUT_MS = 45000;
   var modelPromise = null;
+
+  function withTimeout(promise, ms, label) {
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      var timer = setTimeout(function () {
+        if (done) return;
+        done = true;
+        reject(new Error(label || 'timeout'));
+      }, ms);
+      Promise.resolve(promise).then(function (v) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve(v);
+      }, function (e) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        reject(e);
+      });
+    });
+  }
 
   function loadScript(src) {
     return new Promise(function (resolve, reject) {
@@ -42,14 +65,14 @@
 
   function ensureModel() {
     if (modelPromise) return modelPromise;
-    modelPromise = (async function () {
+    modelPromise = withTimeout((async function () {
       if (typeof nsfwjs === 'undefined') {
         if (typeof tf === 'undefined') await loadScript('/js/vendor/tf.min.js');
         await loadScript('/js/vendor/nsfwjs.min.js');
       }
       if (typeof nsfwjs === 'undefined') throw new Error('nsfwjs missing');
       return nsfwjs.load(MODEL_BASE);
-    })();
+    })(), LOAD_TIMEOUT_MS, 'classifier load timeout');
     return modelPromise.catch(function (e) {
       modelPromise = null;
       throw e;
