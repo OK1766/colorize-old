@@ -1,7 +1,7 @@
 /* ---- t2809u: paid credits on screen (Stripe webhook -> private /c/{token} page) ---- */
 const CZ_PLINKS = new Set(["plink_1UWtBpEyEYrTMxNifi53qMAt"]);
 const CZ_CREDITS = 50;
-const CZ_SUPPORT = "fulfill@colorizeold.com";
+const CZ_SUPPORT = "fulfill@colorizeold.com;
 const czJson = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const czEsc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const CZ_SID = /^cs_(live|test)_[A-Za-z0-9]+$/;
