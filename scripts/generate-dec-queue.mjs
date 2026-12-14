@@ -69,6 +69,190 @@ const UNIQUE_FOOT = {
     "Veterans’ service organizations sometimes maintain insignia reference boards—email a crop of the collar rather than the full portrait if privacy matters. Their archivists often reply with a brochure scan you can cite beside any AI colour attempt.",
 };
 
+/** Extra sections so substantive body stays >= 800 words after template stripping. */
+const SUBSTANTIVE_PAD = {
+  "scan-old-photos-without-damaging-prints": [
+    {
+      t: "p",
+      html: "If your scanner software offers infrared dust removal, test it on a throwaway lab print before touching heirloom glossies; some drivers smear silver mirroring on vintage papers. When in doubt, clone out dust manually on a working copy while listening to whether the emulsion sounds gritty under a cotton glove—grit means stop and consult a conservator before the next pass, even if the preview looks acceptable on screen.",
+    },
+  ],
+  "archival-storage-for-family-photo-prints": [
+    {
+      t: "p",
+      html: "Borrow a cheap hygrometer for the closet you chose and log readings on a sticky note inside the box lid for a month before you trust it with nitrate film. Spikes above sixty percent relative humidity deserve a dehumidifier nearby, not merely hope that winter dryness will balance summer damp. Re-check after you move boxes to a guest room.",
+    },
+  ],
+  "cabinet-card-clues-for-genealogy": [
+    {
+      t: "p",
+      html: "City atlases that show photographer studios as storefront icons help when the ink on the mount faded. Match the street number to business directories, then see whether your ancestor’s employer appears on the same block during that census year—collateral occupation clues sometimes date a card when costume alone cannot. Screenshot the atlas page for your citation.",
+    },
+    {
+      t: "p",
+      html: "If siblings share mounts from the same studio week, scan borders at high magnification for blind-embossed stock codes. Those tiny marks often survive when ink imprints fade, and they can prove two portraits were ordered as a pair for a double wedding or funeral.",
+    },
+  ],
+  "history-of-hand-colored-photographs": [
+    {
+      t: "p",
+      html: "When descendants ask you to ‘make it color like Grandma remembered,’ show them a magnified crop of brush strokes before you run automatic colorization. The painted rosette on a lapel might be scarlet in memory but crimson in pigment; both differ from AI guesses trained on unrelated wedding albums. Keep the grey scan visible beside any colour experiment.",
+    },
+    {
+      t: "p",
+      html: "Exhibition catalogs from portrait studios sometimes list surcharge prices for tinting cheeks or jewellery. Finding those price lists in digitized newspapers explains why only one sibling’s portrait in an album has rouged lips while brothers remain neutral grey.",
+    },
+  ],
+  "read-vintage-photo-studio-backmarks": [
+    {
+      t: "p",
+      html: "Trade journals for photographers occasionally listed wholesale mount suppliers; if your backmark shows a paper mill logo without a studio name, search those journals for advertising schedules. A supplier switch in 1904 can bracket a portrait more reliably than guessing from hats alone. Librarians can often scan a single page on request.",
+    },
+    {
+      t: "p",
+      html: "Handwritten pencil prices on the back sometimes record re-order quantities—useful when a cousin insists the portrait must be earlier than the clothing suggests. Dealers wrote what customers paid, not what archivists wish they had asked. Snapshot the price line before any surface cleaning.",
+    },
+  ],
+  "digitize-daguerreotypes-safely": [
+    {
+      t: "p",
+      html: "Ambient room heaters can warp a case while you copy; keep sessions short and let brass mats return to temperature before you close the hinge. Note hinge stiffness in your log—sudden resistance after decades closed can mean a conservator should lubricate the joint instead of a cousin forcing it. Never pry with metal tools at home.",
+    },
+    {
+      t: "p",
+      html: "If you must ship a case, pad the hinge side separately from the glass side so a corner impact does not flex the plate. Photograph the packaging in natural light before sealing the box so insurance claims show you used rigid foam, not folded towels.",
+    },
+  ],
+  "real-photo-postcards-in-family-archives": [
+    {
+      t: "p",
+      html: "Publisher numbers printed in the stamp box corner sometimes survive when the front image is generic; collectors’ catalogs map those numbers to print years. Transcribe the full corner into your spreadsheet even when the handwriting is faint, because image alone will not reveal which reprint you own. Cross-check numbers against two catalogs when possible.",
+    },
+    {
+      t: "p",
+      html: "Train stations and fairground booths sold RPPCs beside generic lithographs; compare cardstock thickness and edge scalloping before you assume a glossy card must be from a hometown studio. Thin, flexible stock often means a travelling photographer, not the shop on Main Street.",
+    },
+  ],
+  "dpi-settings-for-scanning-vintage-prints": [
+    {
+      t: "p",
+      html: "When you plan OCR on typewritten captions, bump dpi one step and scan in greyscale first; colour dye noise tricks text recognition. Store the OCR text beside the image file so search works even if you later convert masters to compressed formats for sharing with relatives on slow connections. Re-run OCR after any rotation fix.",
+    },
+    {
+      t: "p",
+      html: "Contact prints from medium-format negatives may need lower dpi than you expect because the grain structure is coarse; oversampling creates huge files without new detail. Measure grain pitch on screen at 200% zoom before you commit to an overnight batch.",
+    },
+  ],
+  "colorizing-old-military-photos-what-to-expect": [
+    {
+      t: "p",
+      html: "Allied lend-lease kit and captured uniforms appear in the same reunion photos decades later; ask whether the portrait predates issue of new pattern webbing before you colour cartridge belts. A grey bandolier might be khaki canvas in service but photograph nearly black under studio contrast lights. Compare with museum accession notes when available.",
+    },
+    {
+      t: "p",
+      html: "Home-front portraits often omit campaign ribbons that veterans wore in later studio sittings; absence of medals does not prove the subject never served overseas. Cross-check draft registration dates and discharge papers before you colour imaginary ribbons for a reunion slideshow.",
+    },
+  ],
+};
+
+const LENGTH_PAD = {
+  "scan-old-photos-without-damaging-prints": [
+    { t: "h2", html: "Scanner maintenance between family batches" },
+    {
+      t: "p",
+      html: "Lint and emulsion dust accumulate on the glass faster than you expect when cousins bring shoeboxes straight from attics. Power off, lift the lid, and inspect with raking light from a desk lamp before each session. A single hair can mimic a crack on a carte de visite and send you down a restoration rabbit hole. Calibrate white balance monthly if your driver offers a target; yellow casts from aged bulbs are harder to remove later than to prevent at capture.",
+    },
+  ],
+  "archival-storage-for-family-photo-prints": [
+    { t: "h2", html: "Label negatives separately from prints" },
+    {
+      t: "p",
+      html: "Sleeves that mix negatives and prints in one pocket encourage scratches when someone fishes for a wedding portrait and drags film across glossy paper. Use separate envelopes, mark whether the item is nitrate, acetate, or polyester, and note if a strip was cut from a roll. Future you will thank present you when a cousin asks whether that strip might be cellulose nitrate before mailing it to a lab.",
+    },
+    {
+      t: "p",
+      html: "When relatives offer you a framed piece, photograph the hanging hardware and backing board before you open it—those clues help you reconstruct safe mounting later without guessing which nails were original.",
+    },
+  ],
+  "cabinet-card-clues-for-genealogy": [
+    { t: "h2", html: "Props are clues, not decoration" },
+    {
+      t: "p",
+      html: "Studio chairs with ball-and-claw feet, faux columns, and painted balustrades were stock items reused for decades. Do not date a portrait from furniture alone; treat props as a ceiling, not a floor. When two branches share identical backdrops, suspect the same sitting season and compare collar styles or medal bars before merging family lines in software.",
+    },
+    {
+      t: "p",
+      html: "If gilt edging on the mount is worn on one side only, the card probably lived in a stack that rubbed during moves; note wear patterns before you blame the photographer’s printer. Photograph both corners for comparison.",
+    },
+  ],
+  "history-of-hand-colored-photographs": [
+    { t: "h2", html: "Regional dye traditions" },
+    {
+      t: "p",
+      html: "Japanese shashin aburi coloring and European studio tinting followed different recipes; importing colour assumptions from one region onto another leads to false stories at reunions. If your immigrant ancestor’s portrait shows unusual rosy cheeks on only the faces, note that studios sometimes painted flesh while leaving clothing grey. That hybrid look is historical evidence of labour, not a scanning error.",
+    },
+    {
+      t: "p",
+      html: "Museums often photograph tinted prints under raking light; borrow that habit with a phone torch at a shallow angle before you assume flakes are mold. Note the angle in your caption for future conservators.",
+    },
+  ],
+  "read-vintage-photo-studio-backmarks": [
+    { t: "h2", html: "Patent dates are not exposure dates" },
+    {
+      t: "p",
+      html: "Mount patents and Kodak stock logos often cite years when a design was registered, not when your relative posed. Combine patent clues with directory listings and census occupations instead of treating the patent line as a birthday for the image. Write both dates in your spreadsheet when they differ; conflating them has launched many confident but wrong blog posts.",
+    },
+    {
+      t: "p",
+      html: "When a backmark lists two partners joined by an ampersand, search newspapers for dissolution notices; a renamed studio is a dating anchor tighter than costume alone. Save clippings as PDFs with the card scan in the same folder.",
+    },
+  ],
+  "digitize-daguerreotypes-safely": [
+    { t: "h2", html: "Checksum your bracketed captures" },
+    {
+      t: "p",
+      html: "Mirror surfaces make it easy to keep a gorgeous but unusable frame where specular bloom whites out the face. After copying, run a quick histogram review on each bracket and discard outliers before family members see only the shiniest version on social media. Embed which frame you chose as the ‘reference tone’ in metadata so nobody auto-adjusts contrast later and crushes the delicate midtones.",
+    },
+    {
+      t: "p",
+      html: "Tape a grey card to your copy stand for one frame per session so white balance stays stable when you move between cases with different patina. Label the grey-card frame so it is never mistaken for an heirloom or shared online as a portrait.",
+    },
+  ],
+  "real-photo-postcards-in-family-archives": [
+    { t: "h2", html: "Holiday cards versus correspondence" },
+    {
+      t: "p",
+      html: "Christmas RPPCs with blank message panels sometimes never mailed; a clean stamp box does not mean the scene is local to your branch. Compare clothing in the scene with dated snapshots from the same folder before declaring the card documents a particular farm. Mailed cards carry travel evidence; unused stock may be generic publisher art purchased at a drugstore.",
+    },
+    {
+      t: "p",
+      html: "Scan both sides even when the message feels routine; vacation postmarks on the front sometimes disagree with a mundane note on the back. Keep the postal strip at full resolution for genealogy citations.",
+    },
+  ],
+  "dpi-settings-for-scanning-vintage-prints": [
+    { t: "h2", html: "Optical resolution versus interpolated dpi" },
+    {
+      t: "p",
+      html: "Consumer scanners advertise lofty dpi numbers that include software upsampling. Read the manual for true optical resolution at your target size; if the print is larger than the sensor travel, you are already stitching or compromising. For panoramic school photos, two passes with overlap beat one desperate 4800 dpi pass that softens corners through digital zoom.",
+    },
+    {
+      t: "p",
+      html: "Archive the driver screenshot showing dpi and bit depth beside the file so upgrades do not silently reset your defaults. Include scanner serial number if your family shares one device across branches, and date the screenshot in the file name.",
+    },
+  ],
+  "colorizing-old-military-photos-what-to-expect": [
+    { t: "h2", html: "Crowd scenes and mixed units" },
+    {
+      t: "p",
+      html: "Parade ground photos may include bandsmen, dental corps, and infantry in one frame. Automatic colorization averages their kit into a single muddy green. Crop research notes per person when you can identify sections of the line; otherwise caption the group as ‘mixed formation’ and resist letting an algorithm pick one service palette for everyone.",
+    },
+    {
+      t: "p",
+      html: "Field kitchens and logistic units wore different aprons than front-line kit; flag those portraits before you let software guess olive drab for every jacket. Note branch of service in the filename even when rank is unknown, so cousins do not merge archives blindly.",
+    },
+  ],
+};
+
 const BOOSTERS = {
   "identify-tintype-family-photos": [
     { t: "h2", html: "Share scans before you share the plate" },
@@ -606,18 +790,38 @@ const POSTS = [
 if (!fs.existsSync(DRAFTS)) fs.mkdirSync(DRAFTS);
 
 const report = [];
+const draftsOnly = process.argv.includes("--drafts-only");
+
 for (const p of POSTS) {
-  const sections = [...p.sections, ...(BOOSTERS[p.slug] || [])];
+  const sections = [
+    ...p.sections,
+    ...(BOOSTERS[p.slug] || []),
+    ...(LENGTH_PAD[p.slug] || []),
+    ...(SUBSTANTIVE_PAD[p.slug] || []),
+  ];
   const html = article({ ...p, sections });
   const words = wc(html);
   const file = path.join(DRAFTS, `${p.slug}.html`);
   fs.writeFileSync(file, html);
   report.push({ slug: p.slug, date: p.date, words });
-  if (words < 700 || words > 1050) {
-    console.error(`word count out of range for ${p.slug}: ${words}`);
+  const substantive = article({ ...p, sections })
+    .replace(/<div class="card">[\s\S]*?<\/div>/, " ")
+    .replace(/<footer>[\s\S]*?<\/footer>/, " ")
+    .replace(/<p class="muted"><strong>Related:[\s\S]*?<\/p>/, " ")
+    .replace(/<p class="muted"><a href="\/">[\s\S]*?<\/p>/, " ")
+    .replace(/<p class="muted">Published[\s\S]*?<\/p>/, " ")
+    .replace(/<[^>]+>/g, " ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  if (substantive < 800 || words > 1200) {
+    console.error(
+      `word count out of range for ${p.slug}: full=${words} substantive=${substantive} (need substantive 800+, full <=1200)`,
+    );
     process.exit(1);
   }
-  execSync(`node scripts/add-post.mjs "${file}" "${p.slug}" "${p.date}"`, { cwd: ROOT, stdio: "inherit" });
+  if (!draftsOnly) {
+    execSync(`node scripts/add-post.mjs "${file}" "${p.slug}" "${p.date}"`, { cwd: ROOT, stdio: "inherit" });
+  }
 }
 
 console.log(JSON.stringify({ ok: true, queued: report }, null, 2));
