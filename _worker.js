@@ -522,7 +522,7 @@ function seoRoute(request, url, path, SITEMAP) {
       if (path !== canon) return Response.redirect(SEO_ORIGIN + canon, 301);
       const cp = czPostFor(canon);
       if (cp) return new Response(cp.html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
-      return new Response("<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><title>Page not found</title><meta name="robots" content="noindex"/></head><body><p>Not found</p></body></html>", { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" } });
+      return new Response("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"/><title>Page not found</title><meta name=\"robots\" content=\"noindex\"/></head><body><p>Not found</p></body></html>", { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex", "x-content-type-options": "nosniff" } });
     }
   }
   if (seoLive(path)) {

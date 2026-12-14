@@ -4,6 +4,7 @@
  * Run: node scripts/verify-scheduled-gate.mjs
  */
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -11,6 +12,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const WORKER = path.join(ROOT, "_worker.js");
+
+execSync("node --check _worker.js", { cwd: ROOT, stdio: "pipe" });
 
 const code = fs.readFileSync(WORKER, "utf8");
 const begin = code.indexOf("const CZ_POSTS");
