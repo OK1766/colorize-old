@@ -4,6 +4,7 @@
  * Run from repo root: node scripts/guides-queue-compliance.mjs
  */
 import assert from "node:assert/strict";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -11,6 +12,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const WORKER = path.join(ROOT, "_worker.js");
+
+execSync("node --check _worker.js", { cwd: ROOT, stdio: "pipe" });
 
 const code = fs.readFileSync(WORKER, "utf8");
 const begin = code.indexOf("const CZ_POSTS");
@@ -82,6 +85,25 @@ function sequenceRatio(a, b) {
   return (2 * lcs) / (ta.length + tb.length);
 }
 
+function wordShingleJaccard(a, b, k = 3) {
+  const shingles = (text) => {
+    const w = compareTokens(text);
+    const s = new Set();
+    for (let i = 0; i <= w.length - k; i++) s.add(w.slice(i, i + k).join(" "));
+    return s;
+  };
+  const A = shingles(a);
+  const B = shingles(b);
+  let inter = 0;
+  for (const x of A) if (B.has(x)) inter++;
+  const union = A.size + B.size - inter;
+  return union ? inter / union : 0;
+}
+
+function blendedSimilarity(a, b) {
+  return Math.max(sequenceRatio(a, b), wordShingleJaccard(a, b));
+}
+
 const today = sgtToday();
 const slugs = new Set();
 const NEW_FROM = "2026-12-15";
@@ -151,7 +173,10 @@ const staticPages = staticPagePaths.map((f) =>
 );
 
 for (const p of CZ_POSTS.filter((x) => x.date >= NEW_FROM)) {
-  texts.push({ path: p.path, text: substantiveGuide(p.html) });
+  const text = substantiveGuide(p.html);
+  const words = text.split(/\s+/).filter(Boolean).length;
+  assert.ok(words >= 800, `${p.path}: substantive body ${words} words (need 800+)`);
+  texts.push({ path: p.path, text, words });
 }
 
 const corpus = [
@@ -164,7 +189,7 @@ for (let i = 0; i < texts.length; i++) {
   let worst = "";
   for (let j = 0; j < corpus.length; j++) {
     if (corpus[j] === texts[i].text) continue;
-    const r = sequenceRatio(texts[i].text, corpus[j]);
+    const r = blendedSimilarity(texts[i].text, corpus[j]);
     if (r > max) {
       max = r;
       worst =
@@ -174,7 +199,34 @@ for (let i = 0; i < texts.length; i++) {
     }
   }
   sims.push({ path: texts[i].path, maxSimilarity: Number(max.toFixed(4)), worstMatch: worst });
-  assert.ok(max < 0.5, `${texts[i].path} similarity ${max} vs ${worst}`);
+  assert.ok(max <= 0.6, `${texts[i].path} similarity ${max} vs ${worst}`);
+}
+
+const pairwise = [];
+let maxPairwise = 0;
+let maxPairwisePair = "";
+for (let i = 0; i < texts.length; i++) {
+  for (let j = i + 1; j < texts.length; j++) {
+    const r = blendedSimilarity(texts[i].text, texts[j].text);
+    pairwise.push({
+      a: texts[i].path,
+      b: texts[j].path,
+      similarity: Number(r.toFixed(4)),
+    });
+    if (r > maxPairwise) {
+      maxPairwise = r;
+      maxPairwisePair = `${texts[i].path} vs ${texts[j].path}`;
+    }
+    assert.ok(r <= 0.6, `pairwise ${texts[i].path} vs ${texts[j].path}: ${r}`);
+  }
+}
+
+const staticIndex = ["index.html", "how-to-colorize-old-family-photos.html", "colorize-black-and-white-photo.html", "restore-old-family-photo.html"];
+for (const f of staticIndex) {
+  const html = fs.readFileSync(path.join(ROOT, f), "utf8");
+  for (const p of CZ_POSTS.filter((x) => !czPostLive(x))) {
+    assert.ok(!html.includes(p.path), `${f} must not link/embed future slug ${p.path}`);
+  }
 }
 
 console.log(
@@ -186,7 +238,12 @@ console.log(
       livePosts: live.length,
       pendingPosts: pending.length,
       sitemapLiveUrls: sitemapPaths.length,
-      similarity: sims,
+      maxSimilarityOverall: Number(
+        Math.max(maxPairwise, ...sims.map((s) => s.maxSimilarity)).toFixed(4),
+      ),
+      maxSimilarityPair: maxPairwisePair || sims.sort((a, b) => b.maxSimilarity - a.maxSimilarity)[0]?.worstMatch,
+      similarityVsExisting: sims,
+      pairwiseAmongNew: pairwise,
     },
     null,
     2,
