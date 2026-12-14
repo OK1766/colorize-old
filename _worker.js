@@ -360,7 +360,7 @@ function renderCombo(p) {
   return seoDoc(`Colorize ${e.label} ${o.noun[0].toUpperCase() + o.noun.slice(1)} (${e.years}) · Colorize Old`, `Colorizing ${e.label} ${o.noun}: what prints from ${e.years} are like, what to check in the colour, and a free same-session preview.`, p.path, body, [["Colorize Old", "/"], [e.label, "/colorize/" + e.id], [o.noun, p.path]], seoRobots(p));
 }
 const seoRender = (p) => (p.type === "era" ? renderEra(p) : p.type === "occ" ? renderOcc(p) : renderCombo(p));
-function seoLlms() { return `# Colorize Old\n\n> Colorize Old adds estimated colour to black-and-white photos. One free upload preview is available on the home page with no card and no account. A one-time pack costs $12 for 50 credits (about $0.24 per photo); each credit colorizes one photo, used from a private credits page shown right after payment. There is no subscription. The colours are an AI estimate, not recovered original colours.\n\n## Pages\n- [Home: free upload preview and pricing](${SEO_ORIGIN}/)\n- [How to colorize old family photos](${SEO_ORIGIN}/how-to-colorize-old-family-photos)\n- [Colorize a black and white photo](${SEO_ORIGIN}/colorize-black-and-white-photo)\n- [Restore old family photos](${SEO_ORIGIN}/restore-old-family-photo)\n- [Guides by decade and occasion](${SEO_ORIGIN}/colorize/1940s): pages at /colorize/{decade}, /colorize/{occasion} and /colorize/{decade}/{occasion}\n- [Colorize Old vs MyHeritage and Palette.fm](${SEO_ORIGIN}/colorize-old-vs-myheritage)\n- [Terms](${SEO_ORIGIN}/terms)\n- [Refund policy](${SEO_ORIGIN}/refund)\n- [Support](${SEO_ORIGIN}/support)\n\n## Facts\n- Model: Zhang et al. ECCV 2016 colorization, self-hosted by the site.\n- Price: $12 for 50 credits, one-time, paid by Stripe Checkout (${SEO_ORIGIN}/checkout). No account needed.\n- Backup: email one photo to fulfill@colorizeold.com with subject "Colorize order"; answered by hand, usually same day (Asia/Singapore business hours).\n- Contact: hello@colorizeold.com\n\n## Optional\n- [Full text for LLMs](${SEO_ORIGIN}/llms-full.txt)\n- [Sitemap](${SEO_ORIGIN}/sitemap.xml)\n`; }
+function seoLlms() { return `# Colorize Old\n\n> Colorize Old adds estimated colour to black-and-white photos. One free upload preview is available on the home page with no card and no account. A one-time pack costs $12 for 50 credits (about $0.24 per photo); each credit colorizes one photo, used from a private credits page shown right after payment. There is no subscription. The colours are an AI estimate, not recovered original colours.\n\n## Pages\n- [Home: free upload preview and pricing](${SEO_ORIGIN}/)\n- [How to colorize old family photos](${SEO_ORIGIN}/how-to-colorize-old-family-photos)\n- [Colorize a black and white photo](${SEO_ORIGIN}/colorize-black-and-white-photo)\n- [Restore old family photos](${SEO_ORIGIN}/restore-old-family-photo)\n- [Guides by decade and occasion](${SEO_ORIGIN}/colorize/1940s): pages at /colorize/{decade}, /colorize/{occasion} and /colorize/{decade}/{occasion}\n- [Colorize Old vs MyHeritage and Palette.fm](${SEO_ORIGIN}/colorize-old-vs-myheritage)\n- [Terms](${SEO_ORIGIN}/terms)\n- [Refund policy](${SEO_ORIGIN}/refund)\n- [Support](${SEO_ORIGIN}/support)\n\n## Facts\n- Model: Zhang et al. ECCV 2016 colorization, self-hosted by the site.\n- Price: $12 for 50 credits, one-time, paid by Stripe Checkout (${SEO_ORIGIN}/checkout). No account needed.\n- Backup: email one photo to fulfill@colorizeold.com with subject "Colorize order"; answered by hand, usually same day (Asia/Singapore business hours).\n- Contact: hello@colorizeold.com\n\n## Optional\n- [Full text for LLMs](${SEO_ORIGIN}/llms-full.txt)\n- [Sitemap](${SEO_ORIGIN}/sitemap.xml)\n` + czPostLlmsSection(); }
 function seoLlmsFull() {
   const out = [seoLlms(), "\n## FAQ\n- Is there a free trial? Yes: upload one black-and-white photo on the home page for a same-session colour preview.\n- What do I get for $12? 50 credits; each credit colorizes one photo, used from your private credits page. About $0.24 per photo. No subscription.\n- Do I need an account? No. Pay with Stripe and you land on a private credits page.\n- If a colorize job fails or times out, that credit is not kept as used. If a credit still looks wrong, email hello@colorizeold.com.\n- Are the colours accurate? No. They are plausible estimates; the true colour of clothing, cars or paint cannot be read from a grey photo.\n\n## Decades"];
   for (const e of SEO_ERAS) out.push(`- ${e.label} (${e.years}): ${e.fact}`);
@@ -463,14 +463,40 @@ const CZ_POSTS = [
 /* CZ_POSTS_END */
 ];
 const czPostLive = (p) => Date.now() >= Date.parse(p.date + 'T00:00:00+08:00');
-function czPostFor(path) { const q = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path; return CZ_POSTS.find((p) => p.path === q && czPostLive(p)) || null; }
-function czPostSitemap() { return CZ_POSTS.filter(czPostLive).map((p) => '  <url><loc>' + SEO_ORIGIN + p.path + '</loc><lastmod>' + p.date + '</lastmod></url>' + String.fromCharCode(10)).join(''); }
-
+function czPostsLive() { return CZ_POSTS.filter(czPostLive).sort((a, b) => b.date.localeCompare(a.date) || a.path.localeCompare(b.path)); }
+function czPostMeta(html) {
+  const titleM = html.match(/<title>([^<]+)<\/title>/);
+  const descM = html.match(/<meta name="description" content="([^"]*)"/);
+  const pubM = html.match(/"datePublished":"(\d{4}-\d{2}-\d{2})"/);
+  return { title: titleM ? titleM[1] : "Guide", desc: descM ? descM[1] : "", datePublished: pubM ? pubM[1] : "" };
+}
+function czXmlEscape(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function czPostFor(path) { const q = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path; return czPostsLive().find((p) => p.path === q) || null; }
+function czPostSitemap() { return czPostsLive().map((p) => '  <url><loc>' + SEO_ORIGIN + p.path + '</loc><lastmod>' + p.date + '</lastmod></url>' + String.fromCharCode(10)).join(''); }
+function czPostLlmsSection() {
+  const live = czPostsLive();
+  if (!live.length) return "";
+  return "\n## Daily guides\n" + live.map((p) => {
+    const m = czPostMeta(p.html);
+    const label = m.title.replace(/\]/g, "");
+    return "- [" + label + "](" + SEO_ORIGIN + p.path + ") (" + p.date + ")";
+  }).join("\n") + "\n";
+}
+function czPostRss() {
+  const items = czPostsLive().map((p) => {
+    const m = czPostMeta(p.html);
+    const link = SEO_ORIGIN + p.path;
+    const pub = new Date(p.date + "T00:00:00+08:00").toUTCString();
+    return "  <item><title>" + czXmlEscape(m.title) + "</title><link>" + link + "</link><guid isPermaLink=\"true\">" + link + "</guid><pubDate>" + pub + "</pubDate><description>" + czXmlEscape(m.desc) + "</description></item>";
+  }).join("\n");
+  return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<rss version=\"2.0\"><channel><title>Colorize Old guides</title><link>" + SEO_ORIGIN + "/</link><description>Practical guides on dating, scanning, restoring, and colorizing old family photos.</description>\n" + items + "\n</channel></rss>\n";
+}
 function seoRoute(request, url, path, SITEMAP) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const text = (b) => new Response(b, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600" } });
   if (path === "/llms.txt") return text(seoLlms());
   if (path === "/llms-full.txt") return text(seoLlmsFull());
+  if (path === "/guides-feed.xml") return new Response(czPostRss(), { headers: { "content-type": "application/rss+xml; charset=utf-8", "cache-control": "public, max-age=300" } });
   if (path === "/sitemap.xml") {
     const n = seoReleased();
     const released = SEO_PAGES.slice(0, n);
@@ -479,7 +505,15 @@ function seoRoute(request, url, path, SITEMAP) {
   }
   if (path === "/colorize-old-vs-myheritage" || path === "/colorize-old-vs-myheritage/") return new Response(seoAcqVsMyheritage(), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
   { const lg = seoLegal(path); if (lg) return new Response(lg, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } }); }
-  { const cp = czPostFor(path); if (cp) return new Response(cp.html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=300', 'x-content-type-options': 'nosniff' } }); }
+  {
+    const czSlug = path.match(/^(\/[a-z0-9-]+)(?:\.html)?\/?$/);
+    if (czSlug && CZ_POSTS.some((p) => p.path === czSlug[1])) {
+      const canon = czSlug[1];
+      if (path !== canon) return Response.redirect(SEO_ORIGIN + canon, 301);
+      const cp = czPostFor(canon);
+      if (cp) return new Response(cp.html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } });
+    }
+  }
   if (seoLive(path)) {
     const page = SEO_PAGES[SEO_IDX[path]];
     const headers = { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" };
