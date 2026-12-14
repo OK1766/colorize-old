@@ -1,0 +1,47 @@
+name: build-gate
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install CI dependencies
+        run: npm ci
+
+      - name: Syntax-check worker (_worker.js → .mjs copy)
+        run: cp _worker.js _worker.check.mjs && node --check _worker.check.mjs
+
+      - name: Worker fetch smoke (import ES module)
+        run: node scripts/worker-fetch-smoke.mjs
+
+      - name: Parse static HTML
+        run: node scripts/parse-html-gate.mjs
+
+      - name: Guides queue compliance
+        run: node scripts/guides-queue-compliance.mjs
+
+      - name: Scheduled gate verification
+        run: node scripts/verify-scheduled-gate.mjs
+
+      - name: SEO / sitemap compliance
+        run: node scripts/seo-sitemap-compliance.mjs
+
+      - name: Wrangler Pages functions build (compile-only)
+        run: npx wrangler pages functions build .
