@@ -10,10 +10,12 @@ Public presence for Cloudflare for Startups eligibility (t2344u).
 
 ## Deploying
 
-The Cloudflare Pages project `colorizeold` uses direct upload (not Git-connected). **Publish only with:**
+**Production** uploads to Cloudflare Pages project `colorizeold` only through the box **`mkdeploy`** path (worker-only upload — not `wrangler pages deploy` from this repo root).
+
+Before you deploy from the box, run the same checks as GitHub `build-gate` locally:
 
 ```bash
 npm run deploy
 ```
 
-That runs the same checks as the GitHub `build-gate` workflow, then uploads the repo root to Pages project `colorizeold`. Do not deploy with `wrangler pages deploy` alone or skip the gate.
+This runs `scripts/deploy-gate.sh` only; it does not upload anything. Do not use `wrangler pages deploy .` from the repo — it would ship `drafts/`, `scripts/`, `package.json`, and other non-production files.
