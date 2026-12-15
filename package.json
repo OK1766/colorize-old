@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "description": "CI-only devDependencies for the GitHub build gate (site deploys via Cloudflare Pages direct upload).",
+  "scripts": {
+    "deploy": "bash scripts/deploy-gate.sh && wrangler pages deploy"
+  },
   "devDependencies": {
     "parse5": "^7.2.1",
     "wrangler": "^4.173.1"

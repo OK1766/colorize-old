@@ -7,3 +7,13 @@ Black & white → color photo restoration online.
 - Self-host ONNX colorization (Zhang ECCV2016 lineage)
 
 Public presence for Cloudflare for Startups eligibility (t2344u).
+
+## Deploying
+
+The Cloudflare Pages project `colorizeold` uses direct upload (not Git-connected). **Publish only with:**
+
+```bash
+npm run deploy
+```
+
+That runs the same checks as the GitHub `build-gate` workflow, then `wrangler pages deploy`. Do not deploy with `wrangler pages deploy` alone or skip the gate.
