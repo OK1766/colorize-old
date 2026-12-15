@@ -2,7 +2,10 @@
   "name": "colorize-old",
   "private": true,
   "type": "module",
-  "description": "CI-only devDependencies for the GitHub build gate (site deploys via Cloudflare Pages direct upload).",
+  "description": "CI-only devDependencies for the GitHub build gate (production upload via box mkdeploy).",
+  "scripts": {
+    "deploy": "bash scripts/deploy-gate.sh"
+  },
   "devDependencies": {
     "parse5": "^7.2.1",
     "wrangler": "^4.173.1"
