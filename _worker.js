@@ -1,3 +1,5 @@
+/* ci-gate-demo: remove before merge */
+const __CI_GATE_DEMO_SYNTAX_ERROR__ = ;
 /* ---- t2809u: paid credits on screen (Stripe webhook -> private /c/{token} page) ---- */
 const CZ_PLINKS = new Set(["plink_1UWtBpEyEYrTMxNifi53qMAt"]);
 const CZ_CREDITS = 50;
