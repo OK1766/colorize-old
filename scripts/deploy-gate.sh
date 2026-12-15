@@ -6,7 +6,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 npm ci
-cp _worker.js _worker.check.mjs && node --check _worker.check.mjs
+WORKER_CHECK="$(mktemp --tmpdir="$ROOT" _worker.check.XXXXXX.mjs)"
+trap 'rm -f "$WORKER_CHECK"' EXIT
+cp _worker.js "$WORKER_CHECK"
+node --check "$WORKER_CHECK"
 node scripts/worker-fetch-smoke.mjs
 node scripts/parse-html-gate.mjs
 node scripts/guides-queue-compliance.mjs

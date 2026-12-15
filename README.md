@@ -16,4 +16,4 @@ The Cloudflare Pages project `colorizeold` uses direct upload (not Git-connected
 npm run deploy
 ```
 
-That runs the same checks as the GitHub `build-gate` workflow, then `wrangler pages deploy`. Do not deploy with `wrangler pages deploy` alone or skip the gate.
+That runs the same checks as the GitHub `build-gate` workflow, then uploads the repo root to Pages project `colorizeold`. Do not deploy with `wrangler pages deploy` alone or skip the gate.
