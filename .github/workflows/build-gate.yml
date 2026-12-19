@@ -34,6 +34,9 @@ jobs:
       - name: Parse static HTML
         run: node scripts/parse-html-gate.mjs
 
+      - name: Product JSON-LD merchant compliance
+        run: node scripts/ci_product_jsonld.mjs
+
       - name: Guides queue compliance
         run: node scripts/guides-queue-compliance.mjs
 

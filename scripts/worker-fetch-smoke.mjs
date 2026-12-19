@@ -4,11 +4,29 @@
  * Run from repo root: node scripts/worker-fetch-smoke.mjs
  */
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const workerUrl = pathToFileURL(path.join(ROOT, "_worker.js")).href;
+const WORKER_PATH = path.join(ROOT, "_worker.js");
+const workerUrl = pathToFileURL(WORKER_PATH).href;
+
+/** First CZ_POSTS entry still before go-live (+08:00), for time-stable smoke coverage. */
+function futureCzPostPath() {
+  const code = fs.readFileSync(WORKER_PATH, "utf8");
+  const begin = code.indexOf("const CZ_POSTS");
+  const end = code.indexOf("const czPostLive");
+  assert.ok(begin >= 0 && end > begin, "CZ_POSTS block missing in _worker.js");
+  const section = code.slice(begin, end);
+  const re = /path: '([^']+)', date: '(\d{4}-\d{2}-\d{2})'/g;
+  const now = Date.now();
+  for (const m of section.matchAll(re)) {
+    const goLive = Date.parse(`${m[2]}T00:00:00+08:00`);
+    if (now < goLive) return m[1];
+  }
+  assert.fail("no future CZ_POSTS entry for scheduled-guide 404 smoke check");
+}
 
 const { default: worker } = await import(workerUrl);
 assert.equal(typeof worker?.fetch, "function", "worker must export default.fetch");
@@ -46,8 +64,13 @@ assert.equal(liveGuide.status, 200, "GET live guide");
 const guideBody = await liveGuide.text();
 assert.ok(guideBody.includes("<!DOCTYPE html"), "live guide html");
 
-const futureGuide = await call("GET", "/scan-old-photos-without-damaging-prints");
-assert.equal(futureGuide.status, 404, "GET future scheduled guide must 404 before go-live");
+const futureGuidePath = futureCzPostPath();
+const futureGuide = await call("GET", futureGuidePath);
+assert.equal(
+  futureGuide.status,
+  404,
+  `GET future scheduled guide ${futureGuidePath} must 404 before go-live`,
+);
 
 const checkoutHead = await call("HEAD", "/checkout");
 assert.ok(
@@ -63,11 +86,7 @@ console.log(
         { path: "/", method: "GET", status: home.status },
         { path: "/sitemap.xml", method: "GET", status: sitemap.status },
         { path: "/how-to-date-an-old-photograph", method: "GET", status: liveGuide.status },
-        {
-          path: "/scan-old-photos-without-damaging-prints",
-          method: "GET",
-          status: futureGuide.status,
-        },
+        { path: futureGuidePath, method: "GET", status: futureGuide.status },
         { path: "/checkout", method: "HEAD", status: checkoutHead.status },
       ],
     },

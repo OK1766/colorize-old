@@ -12,6 +12,7 @@ cp _worker.js "$WORKER_CHECK"
 node --check "$WORKER_CHECK"
 node scripts/worker-fetch-smoke.mjs
 node scripts/parse-html-gate.mjs
+node scripts/ci_product_jsonld.mjs
 node scripts/guides-queue-compliance.mjs
 node scripts/verify-scheduled-gate.mjs
 node scripts/seo-sitemap-compliance.mjs
