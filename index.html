@@ -81,8 +81,24 @@ ul{color:var(--muted)}
     "priceCurrency": "USD",
     "availability": "https://schema.org/InStock",
     "url": "https://colorizeold.com/checkout",
+    "validFrom": "2026-12-03",
     "priceValidUntil": "2027-12-31",
-    "seller": { "@type": "Organization", "name": "Colorize Old", "url": "https://colorizeold.com/" }
+    "seller": { "@type": "Organization", "name": "Colorize Old", "url": "https://colorizeold.com/" },
+    "hasMerchantReturnPolicy": {
+      "@type": "MerchantReturnPolicy",
+      "applicableCountry": "US",
+      "merchantReturnLink": "https://colorizeold.com/refund"
+    },
+    "shippingDetails": {
+      "@type": "OfferShippingDetails",
+      "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "USD" },
+      "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "US" },
+      "deliveryTime": {
+        "@type": "ShippingDeliveryTime",
+        "handlingTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 1, "unitCode": "DAY" },
+        "transitTime": { "@type": "QuantitativeValue", "minValue": 0, "maxValue": 0, "unitCode": "DAY" }
+      }
+    }
   }
 }
 </script><script type="application/ld+json">
