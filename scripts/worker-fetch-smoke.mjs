@@ -78,19 +78,28 @@ assert.ok(
   `HEAD /checkout expected redirect, got ${checkoutHead.status}`,
 );
 
-console.log(
-  JSON.stringify(
-    {
-      ok: true,
-      checks: [
-        { path: "/", method: "GET", status: home.status },
-        { path: "/sitemap.xml", method: "GET", status: sitemap.status },
-        { path: "/how-to-date-an-old-photograph", method: "GET", status: liveGuide.status },
-        { path: futureGuidePath, method: "GET", status: futureGuide.status },
-        { path: "/checkout", method: "HEAD", status: checkoutHead.status },
-      ],
-    },
-    null,
-    2,
-  ),
-);
+const ltMod = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch1-pages.mjs")).href);
+const ltPages = ltMod.default || ltMod.SEO_LT_BATCH1;
+const checks = [
+  { path: "/", method: "GET", status: home.status },
+  { path: "/sitemap.xml", method: "GET", status: sitemap.status },
+  { path: "/how-to-date-an-old-photograph", method: "GET", status: liveGuide.status },
+  { path: futureGuidePath, method: "GET", status: futureGuide.status },
+  { path: "/checkout", method: "HEAD", status: checkoutHead.status },
+  { path: "/js/before-after-slider.js", method: "GET", status: (await call("GET", "/js/before-after-slider.js")).status },
+  { path: "/css/landing.css", method: "GET", status: (await call("GET", "/css/landing.css")).status },
+  { path: "/samples/demo-wedding-before.jpg", method: "GET", status: (await call("GET", "/samples/demo-wedding-before.jpg")).status },
+];
+
+const sitemapText = await sitemap.text();
+for (const p of ltPages) {
+  const res = await call("GET", p.path);
+  assert.equal(res.status, 200, `GET ${p.path}`);
+  const body = await res.text();
+  assert.ok(body.includes("ba-slider"), `${p.path} missing slider`);
+  assert.ok(body.includes("upload-drop"), `${p.path} missing uploader`);
+  assert.ok(sitemapText.includes(p.path), `sitemap missing ${p.path}`);
+  checks.push({ path: p.path, method: "GET", status: res.status });
+}
+
+console.log(JSON.stringify({ ok: true, checks }, null, 2));

@@ -32,6 +32,11 @@
     if (preview) preview.hidden = false;
     if (dl) { dl.href = afterUrl; dl.download = 'colorizeold-preview.jpg'; }
     if (pay) pay.href = CHECKOUT;
+    var slider = preview && preview.querySelector('.ba-slider');
+    if (slider && window.ColorizeBeforeAfter) window.ColorizeBeforeAfter.init(slider);
+    var upsell = document.getElementById('upload-upsell');
+    if (upsell) upsell.hidden = false;
+    preview && preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   async function colorizeViaApi(file) {
@@ -177,6 +182,16 @@
       }
     }
     octx.putImageData(img, 0, 0);
+    if (!window.COLORIZE_CREDIT_TOKEN) {
+      octx.save();
+      octx.globalAlpha = 0.14;
+      octx.fillStyle = '#fff';
+      octx.translate(w / 2, h / 2);
+      octx.rotate(-0.35);
+      octx.font = '600 ' + Math.max(14, Math.round(w / 14)) + 'px system-ui,sans-serif';
+      octx.fillText('Colorize Old · preview', -w / 3, 0);
+      octx.restore();
+    }
     return await new Promise(function (resolve) {
       outCanvas.toBlob(function (b) { resolve(URL.createObjectURL(b)); }, 'image/jpeg', 0.92);
     });
