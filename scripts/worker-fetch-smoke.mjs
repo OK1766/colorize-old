@@ -78,8 +78,11 @@ assert.ok(
   `HEAD /checkout expected redirect, got ${checkoutHead.status}`,
 );
 
-const ltMod = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch1-pages.mjs")).href);
-const ltPages = ltMod.default || ltMod.SEO_LT_BATCH1;
+const ltMod1 = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch1-pages.mjs")).href);
+const ltMod2 = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch2-pages.mjs")).href);
+const ltPages = []
+  .concat(ltMod1.default || ltMod1.SEO_LT_BATCH1)
+  .concat(ltMod2.default || ltMod2.SEO_LT_BATCH2);
 const checks = [
   { path: "/", method: "GET", status: home.status },
   { path: "/sitemap.xml", method: "GET", status: sitemap.status },

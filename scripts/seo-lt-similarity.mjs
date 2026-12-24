@@ -1,15 +1,18 @@
 #!/usr/bin/env node
 /**
- * Pairwise similarity across SEO LT batch 1 pages (substantive bodyHtml only).
- * Fails when max ratio >= 0.55 (gate limit 0.60).
+ * Pairwise similarity across curated SEO LT pages (batch 1 + batch 2 bodyHtml).
+ * Fails when max ratio >= 0.55.
  */
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const mod = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch1-pages.mjs")).href);
-const pages = mod.default || mod.SEO_LT_BATCH1;
+const b1 = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch1-pages.mjs")).href);
+const b2 = await import(pathToFileURL(path.join(ROOT, "lib/seo-lt-batch2-pages.mjs")).href);
+const pages = []
+  .concat(b1.default || b1.SEO_LT_BATCH1)
+  .concat(b2.default || b2.SEO_LT_BATCH2);
 
 function stripHtml(h) {
   return String(h).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -42,6 +45,7 @@ for (let i = 0; i < pages.length; i++) {
   }
 }
 const max = pairs.length ? Math.max(...pairs.map((p) => p.ratio)) : 0;
+const worst = pairs.filter((p) => p.ratio === max).slice(0, 5);
 const wordCounts = pages.map((p) => ({
   path: p.path,
   words: stripHtml(p.bodyHtml).split(/\s+/).filter(Boolean).length,
@@ -53,6 +57,7 @@ console.log(
       pages: pages.length,
       pairs: pairs.length,
       maxSimilarity: Number(max.toFixed(4)),
+      worstPairs: worst.map((p) => ({ a: p.a, b: p.b, ratio: Number(p.ratio.toFixed(4)) })),
       similarityPass: max < 0.55,
       minWords,
       wordCounts,

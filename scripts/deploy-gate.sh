@@ -7,6 +7,7 @@ cd "$ROOT"
 
 npm ci
 node scripts/generate-seo-lt-batch1.mjs
+node scripts/generate-seo-lt-batch2.mjs
 node scripts/inject-seo-lt.mjs
 node scripts/embed-samples.mjs
 node scripts/sync-worker-embeds.mjs
