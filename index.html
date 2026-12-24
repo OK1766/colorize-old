@@ -64,6 +64,8 @@ ul{color:var(--muted)}
 .upload-grid img{display:block;width:100%;height:auto}
 .upload-grid figcaption{padding:.4rem .65rem;font-size:.8rem;color:var(--muted)}
 .upload-actions{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-top:1rem}
+.upload-next{margin:.85rem 0 0;font-size:.95rem}
+.upload-starter{color:var(--muted);font-weight:500}
 .email-secondary{margin:.9rem 0 0;font-size:.85rem;color:var(--muted)}
 .email-secondary a{color:var(--accent)}
 </style><script type="application/ld+json">
@@ -184,18 +186,19 @@ ul{color:var(--muted)}
 <a class="cta-secondary" id="upload-download" href="#" download="colorizeold-preview.jpg">Download color JPEG</a>
 <a class="cta" id="upload-pay" href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener">Colorize 50 photos — $12 once</a>
 </div>
-<p class="upload-next"><a href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener noreferrer">Like it? Colorize 50 photos — $12 once</a></p>
+<p class="upload-next"><a href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener noreferrer">Like it? Colorize 50 photos — $12 once</a> · <a class="upload-starter" href="/checkout-starter" target="_blank" rel="noopener noreferrer">Or 10 photos — $9 once</a></p>
 </div>
 <p class="email-secondary">Prefer email? <a class="mono" id="free-mail" href="mailto:free@colorizeold.com?subject=Free%20colorize%20trial">free@colorizeold.com</a> · subject <span class="mono">Free colorize trial</span> (backup only · slower).</p>
 </div>
 
 <div class="card" id="buy-card">
 <p class="price">$12 · 50 photos</p>
-<p style="margin:0;color:var(--muted)"><strong style="color:var(--fg)">≈ $0.24 per photo</strong> · 1 photo = 1 colorized JPEG on your private page right after payment · the pack does not expire while we operate it.</p>
+<p style="margin:0;color:var(--muted)"><strong style="color:var(--fg)">Best value — $0.24/photo</strong> · 1 photo = 1 colorized JPEG on your private page right after payment · the pack does not expire while we operate it.</p>
 <div class="cta-row">
-<a class="cta" href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" id="buy" target="_blank" rel="noopener">Colorize 50 photos — $12 once</a>
+<a class="cta" href="/checkout" id="buy" target="_blank" rel="noopener">Colorize 50 photos — $12 once</a>
 <a class="cta-secondary" href="#samples">See live samples</a>
 </div>
+<p class="muted" style="margin:.75rem 0 0;font-size:.9rem"><a href="/checkout-starter" target="_blank" rel="noopener noreferrer">10 photos — $9 once</a> · starter pack if you only have a few photos</p>
 <p class="pay-note">Pay securely with Stripe · one-time $12 · no subscription · no account. Checkout opens in a new tab so your preview stays here. After payment this site shows a private page you can bookmark.</p>
 <div id="checkout-help" hidden style="margin-top:.75rem;padding:.75rem 1rem;border:1px solid var(--line,#ddd4c6);border-radius:10px;background:#fff8e8;color:var(--fg)"><p style="margin:0">Stripe checkout opens in a new tab so this page — and your free preview — stays here. If a tab did not open, <a href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener">continue to Stripe here</a>. If you cancel and land on stripe.com, close that tab; this page is still here.</p></div>
 <ul class="trust">
@@ -269,7 +272,7 @@ ul{color:var(--muted)}
 <footer>© Colorize Old · <a style="color:var(--muted)" href="https://colorizeold.com/">colorizeold.com</a> · <a style="color:var(--muted)" href="/terms">Terms</a> · <a style="color:var(--muted)" href="/refund">Refunds</a> · <a style="color:var(--muted)" href="/support">Support</a></footer>
 </main>
 <div class="sticky-cta" id="sticky"><div class="inner"><a class="cta" href="https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00" target="_blank" rel="noopener">Colorize 50 photos — $12 once</a><p class="sticky-note">Pay securely with Stripe · one-time · no account · 50 photos</p></div></div>
-<script>(function(){var h=document.getElementById('checkout-help');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;var href=a.getAttribute('href')||'';if(href.indexOf('buy.stripe.com')===-1&&href.indexOf('/checkout')!==0&&href.indexOf('/buy')!==0)return;if(h){h.hidden=false;h.setAttribute('role','status');}},true);}());</script>
+<script>(function(){var h=document.getElementById('checkout-help');document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a');if(!a)return;var href=a.getAttribute('href')||'';if(href.indexOf('buy.stripe.com')===-1&&href.indexOf('/checkout')!==0&&href.indexOf('/buy')!==0&&href.indexOf('/checkout-starter')!==0)return;if(h){h.hidden=false;h.setAttribute('role','status');}},true);}());</script>
 <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.0/dist/ort.min.js" defer></script>
 <script src="/js/colorize-upload.js" defer></script>
 <script>
