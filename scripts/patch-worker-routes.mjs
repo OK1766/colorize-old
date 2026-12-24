@@ -65,7 +65,7 @@ if (!w.includes("seoLtForPath(path)")) {
 if (!w.includes("seoLtSitemap")) {
   w = w.replace(
     `return new Response(SITEMAP.replace("</urlset>", entries + "\\n  <url><loc>" + SEO_ORIGIN + "/colorize-old-vs-myheritage</loc>`,
-    `const seoLtSitemap = (typeof SEO_LT_BATCH1 !== "undefined" ? SEO_LT_BATCH1 : []).map((p) => "  <url><loc>" + SEO_ORIGIN + p.path + "</loc><lastmod>2026-12-24</lastmod></url>").join("\\n");
+    `const seoLtSitemap = (typeof seoLtAllPages === "function" ? seoLtAllPages() : []).map((p) => "  <url><loc>" + SEO_ORIGIN + p.path + "</loc><lastmod>2026-12-24</lastmod></url>").join("\\n");
     return new Response(SITEMAP.replace("</urlset>", entries + "\\n" + seoLtSitemap + "\\n  <url><loc>" + SEO_ORIGIN + "/colorize-old-vs-myheritage</loc>`,
   );
 }
