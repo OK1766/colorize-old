@@ -5,10 +5,9 @@
 (function () {
   var MAX_BYTES = 10 * 1024 * 1024;
   var CHECKOUT = 'https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00';
-  // CapEx $0 model host: same-origin worker proxy to a public Hugging Face ONNX (valid TLS + CORS),
-  // with the same file the site used before, then a same-file CDN fallback.
-  var MODEL_URL = '/models/colorization_deploy_v2.onnx';
-  var MODEL_CDN_FALLBACK = 'https://huggingface.co/opencv/opencv_contribution/resolve/main/submissions/colorization/colorization_deploy_v2_2026april.onnx';
+  // Same-origin worker proxy (GitHub Release INT8 v5, edge-cacheable .bin) + direct release fallback.
+  var MODEL_URL = '/models/colorization_siggraph17_int8_v5.bin';
+  var MODEL_CDN_FALLBACK = 'https://github.com/OK1766/colorize-old/releases/download/model-int8-v5/colorization_siggraph17_int8_v5.bin';
   var MODEL_LOAD_MSG = 'Could not load the colorize engine. Check your connection and try again, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
   var drop = document.getElementById('upload-drop');
   var input = document.getElementById('upload-input');
@@ -64,7 +63,7 @@
     if (ortSessionPromise) return ortSessionPromise;
     ortSessionPromise = (async function () {
       if (typeof ort === 'undefined') throw modelLoadError(new Error('ort missing'));
-      setStatus('Loading colorize engine (~123 MB first visit)…');
+      setStatus('Loading colorize engine (~42 MB first visit, cached locally)…');
       var urls = [MODEL_URL, MODEL_CDN_FALLBACK];
       var lastErr;
       for (var i = 0; i < urls.length; i++) {
