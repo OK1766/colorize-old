@@ -3,6 +3,7 @@
  * Acceptance metrics for Google Search compliance on /colorize pages.
  * Run from repo root: node scripts/seo-sitemap-compliance.mjs
  */
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -10,6 +11,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const WORKER = path.join(ROOT, "_worker.js");
+
+execSync("node --check _worker.js", { cwd: ROOT, stdio: "pipe" });
 
 const STATIC_SITEMAP_URLS = 4;
 const EXTRA_SITEMAP_URLS = 4;

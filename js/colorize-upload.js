@@ -2,8 +2,9 @@
 (function () {
   var MAX_BYTES = 10 * 1024 * 1024;
   var CHECKOUT = 'https://buy.stripe.com/eVq7sLe8ugCA9db4Tt0gw00';
-  var MODEL_URL = '/models/colorization_deploy_v2.onnx';
-  var MODEL_CDN_FALLBACK = 'https://huggingface.co/opencv/opencv_contribution/resolve/main/submissions/colorization/colorization_deploy_v2_2026april.onnx';
+  // Same-origin worker proxy (GitHub Release INT8 v5, edge-cacheable .bin) + direct release fallback.
+  var MODEL_URL = '/models/colorization_siggraph17_int8_v5.bin';
+  var MODEL_CDN_FALLBACK = 'https://github.com/OK1766/colorize-old/releases/download/model-int8-v5/colorization_siggraph17_int8_v5.bin';
   var MODEL_LOAD_MSG = 'Could not load the colorize engine. Check your connection and try again, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
   var CLASSIFIER_FAIL_MSG = 'Could not load the safety checker. Try again in a moment, or email one photo to free@colorizeold.com (subject: Free colorize trial).';
   var BLOCK_MSG = 'This image can\'t be processed.';
@@ -29,6 +30,11 @@
     if (preview) preview.hidden = false;
     if (dl) { dl.href = afterUrl; dl.download = 'colorizeold-preview.jpg'; }
     if (pay) pay.href = CHECKOUT;
+    var slider = preview && preview.querySelector('.ba-slider');
+    if (slider && window.ColorizeBeforeAfter) window.ColorizeBeforeAfter.init(slider);
+    var upsell = document.getElementById('upload-upsell');
+    if (upsell) upsell.hidden = false;
+    preview && preview.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   function hidePreview() {
     if (preview) preview.hidden = true;
@@ -103,7 +109,7 @@
     if (ortSessionPromise) return ortSessionPromise;
     ortSessionPromise = (async function () {
       if (typeof ort === 'undefined') throw modelLoadError(new Error('ort missing'));
-      setStatus('Loading colorize engine (~123 MB first visit)…');
+      setStatus('Loading colorize engine (~42 MB first visit, cached locally)…');
       var urls = [MODEL_URL, MODEL_CDN_FALLBACK];
       var lastErr;
       for (var i = 0; i < urls.length; i++) {
@@ -232,6 +238,16 @@
       }
     }
     octx.putImageData(img, 0, 0);
+    if (!window.COLORIZE_CREDIT_TOKEN) {
+      octx.save();
+      octx.globalAlpha = 0.14;
+      octx.fillStyle = '#fff';
+      octx.translate(w / 2, h / 2);
+      octx.rotate(-0.35);
+      octx.font = '600 ' + Math.max(14, Math.round(w / 14)) + 'px system-ui,sans-serif';
+      octx.fillText('Colorize Old · preview', -w / 3, 0);
+      octx.restore();
+    }
     var afterUrl = await new Promise(function (resolve) {
       outCanvas.toBlob(function (b) { resolve(URL.createObjectURL(b)); }, 'image/jpeg', 0.92);
     });

@@ -1,0 +1,3 @@
+node_modules/
+_worker.check.mjs
+_worker.bundle
