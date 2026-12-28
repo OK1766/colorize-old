@@ -25,7 +25,9 @@ snippet = snippet.replace("const SEO_LT_ORIGIN = SEO_ORIGIN;", "");
 snippet += `\nconst SEO_LT_BATCH1 = ${JSON.stringify(SEO_LT_BATCH1)};\n`;
 snippet += `const SEO_LT_BATCH2 = ${JSON.stringify(SEO_LT_BATCH2)};\n`;
 
-const block = `${MARKER_BEGIN}\n${snippet}${MARKER_END}\n`;
+// No trailing newline after END: the newline that terminates the END marker line stays in the
+// existing file, so re-running the injector does not add a blank line each time.
+const block = `${MARKER_BEGIN}\n${snippet}${MARKER_END}`;
 
 let w = fs.readFileSync(WORKER, "utf8");
 if (w.includes(MARKER_BEGIN)) {
@@ -46,7 +48,8 @@ const sitemapReplacement =
   'const seoLtSitemap = (typeof seoLtAllPages === "function" ? seoLtAllPages() : []).map((p) => "  <url><loc>" + SEO_ORIGIN + p.path + "</loc><lastmod>2026-12-24</lastmod></url>").join("\\n");';
 if (sitemapRe.test(w)) {
   w = w.replace(sitemapRe, sitemapReplacement);
-} else {
+} else if (!w.includes(sitemapReplacement)) {
+  // Already migrated to seoLtAllPages (batch 2, #31): nothing to rewrite.
   throw new Error("seoLtSitemap hook missing in _worker.js");
 }
 
