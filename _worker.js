@@ -986,7 +986,17 @@ export default {
     // Same-deploy static assets (classifier vendor, weights, og.jpg, …)
     if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
       const assetRes = await env.ASSETS.fetch(request);
-      if (assetRes && assetRes.status !== 404) return assetRes;
+      if (assetRes && assetRes.status !== 404) {
+        // SHC-86 2027-01-02: this deployment has no 404.html, so Pages answers any missing path with
+        // index.html and status 200 (soft 404). Real pages are served by the routes above; the only HTML
+        // asset meant to be served directly is /index.html. Treat any other HTML asset response as not found.
+        const assetType = assetRes.headers.get("content-type") || "";
+        const assetPath = new URL(request.url).pathname;
+        if (assetType.includes("text/html") && assetPath !== "/index.html") {
+          return new Response(NOTFOUND, { status: 404, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300", "x-robots-tag": "noindex" } });
+        }
+        return assetRes;
+      }
     }
 
     // Fallback: prior pages.dev assets (og images etc.)
